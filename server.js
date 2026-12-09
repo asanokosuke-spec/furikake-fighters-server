@@ -62,7 +62,7 @@ wss.on("connection", (socket) => {
       if (!room) return;
       if (message.type === "input" && role === "guest") {
         const keyName = String(message.key_name || "");
-        const allowed = ["left", "right", "up", "i", "o", "p"];
+        const allowed = ["left", "right", "up", "i", "o", "p", "u"];
         if (!allowed.includes(keyName)) return;
         send(room.host, { type: "input", key_name: keyName, pressed: Boolean(message.pressed) });
       } else if (message.type === "state" && role === "host") {
