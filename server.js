@@ -1,8 +1,15 @@
-
+const http = require("http");
 const { WebSocketServer, WebSocket } = require("ws");
 
-const server = new WebSocketServer({ port: 8080 });
+const PORT = process.env.PORT || 10000;
 const rooms = new Map();
+
+const httpServer = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+  res.end("Furikake Fighters server is running!");
+});
+
+const wss = new WebSocketServer({ server: httpServer });
 
 function send(socket, data) {
   if (socket && socket.readyState === WebSocket.OPEN) {
@@ -18,13 +25,12 @@ function makeRoomCode() {
   return code;
 }
 
-server.on("connection", (socket) => {
+wss.on("connection", (socket) => {
   let roomCode = "";
   let role = "";
 
   socket.on("message", (raw) => {
     let message;
-
     try {
       message = JSON.parse(raw.toString());
     } catch {
@@ -34,25 +40,15 @@ server.on("connection", (socket) => {
 
     if (message.type === "create") {
       if (roomCode !== "") return;
-
       roomCode = makeRoomCode();
       role = "host";
-
-      rooms.set(roomCode, {
-        host: socket,
-        guest: null
-      });
-
-      send(socket, {
-        type: "created",
-        code: roomCode
-      });
+      rooms.set(roomCode, { host: socket, guest: null });
+      send(socket, { type: "created", code: roomCode });
       return;
     }
 
     if (message.type === "join") {
       if (roomCode !== "") return;
-
       const code = String(message.code || "");
       const room = rooms.get(code);
 
@@ -60,7 +56,6 @@ server.on("connection", (socket) => {
         send(socket, { type: "error", message: "そのコードの部屋はないよ" });
         return;
       }
-
       if (room.guest !== null) {
         send(socket, { type: "error", message: "その部屋は満員だよ" });
         return;
@@ -70,27 +65,14 @@ server.on("connection", (socket) => {
       role = "guest";
       room.guest = socket;
 
-      // 参加者本人にも joined を通知する
-      send(socket, {
-        type: "joined",
-        code: roomCode
-      });
-
-      // ホスト・参加者の両方へ、対戦相手が揃ったことを通知する
-      send(room.host, {
-        type: "peer_joined",
-        code: roomCode
-      });
-      send(room.guest, {
-        type: "peer_joined",
-        code: roomCode
-      });
+      send(socket, { type: "joined", code: roomCode });
+      send(room.host, { type: "peer_joined", code: roomCode });
+      send(room.guest, { type: "peer_joined", code: roomCode });
     }
   });
 
   socket.on("close", () => {
     if (roomCode === "") return;
-
     const room = rooms.get(roomCode);
     if (!room) return;
 
@@ -102,13 +84,16 @@ server.on("connection", (socket) => {
       send(room.host, { type: "peer_left" });
     }
   });
+
+  socket.on("error", (error) => {
+    console.error("WebSocketエラー:", error.message);
+  });
 });
 
-server.on("listening", () => {
-  console.log("ふりかけファイターズのサーバー起動！");
-  console.log("ポート: 8080");
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`ふりかけファイターズのサーバー起動！ port=${PORT}`);
 });
 
-server.on("error", (error) => {
-  console.error("サーバーエラー:", error.message);
+httpServer.on("error", (error) => {
+  console.error("HTTPサーバーエラー:", error.message);
 });
