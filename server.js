@@ -47,7 +47,7 @@ wss.on("connection", (socket) => {
       if (room.guest) { send(socket, { type: "error", message: "その部屋は満員だよ" }); return; }
       roomCode = code;
       role = "guest";
-      guestTaste = Math.max(0, Math.min(5, Number(message.taste) || 0));
+      guestTaste = Math.max(0, Math.min(9, Number(message.taste) || 0));
       room.guestTaste = guestTaste;
       room.guest = socket;
       send(socket, { type: "joined", code: roomCode });
