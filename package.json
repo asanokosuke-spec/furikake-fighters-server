@@ -1,14 +1,13 @@
 {
   "name": "furikake-fighters-server",
   "version": "1.0.0",
-  "private": true,
-  "description": "Furikake Fighters online room server",
+  "description": "Furikake Fighters online relay server",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "type": "commonjs",
   "dependencies": {
-    "ws": "^8.23.1"
+    "ws": "^8.18.0"
   }
 }
